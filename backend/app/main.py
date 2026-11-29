@@ -11,9 +11,15 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.config import settings
 from app.routers import ROUTERS
 from app.routers.pipeline import router as pipeline_router
+from app.services.assessment_report import backfill_published_references
+from app.services.research_voyage import migrate_all
 from app.store import store
 
 app = FastAPI(title="海洋环境监测数据分析系统", version="1.0.0")
+
+# 启动即迁移存量航次日期并回填历史报告的航次引用，重复启动不会重复改动。
+migrate_all()
+backfill_published_references()
 
 app.add_middleware(
     CORSMiddleware,

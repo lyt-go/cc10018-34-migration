@@ -4,6 +4,6 @@
 """
 from __future__ import annotations
 
-from app.routers import resource
+from app.routers import resource, voyage
 
-ROUTERS = [resource]
+ROUTERS = [voyage, resource]

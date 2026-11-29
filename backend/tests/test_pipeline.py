@@ -191,6 +191,10 @@ class TestResourceEndpointsSmoke:
         for field in sample:
             if field not in ("id", "status", "pending", "abnormal"):
                 values[field] = f"TEST-{module}-{field}"
+        # 调查航次的新录入要求两个具体日期，不能再用自由文本占位。
+        if module == "research_voyage":
+            values["起始日期"] = "2026-08-01"
+            values["结束日期"] = "2026-08-15"
         # 创建
         create_resp = client.post(f"/api/{module}", json={"values": values})
         assert create_resp.status_code == 200, f"创建 {module} 失败: {create_resp.text}"

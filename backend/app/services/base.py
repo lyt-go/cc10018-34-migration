@@ -15,6 +15,20 @@ class BaseModuleService:
     ACTION_RULES: dict[str, str] = {}
     NEGATIVE_ACTIONS: list[str] = []
 
+    def apply_filters(
+        self,
+        rows: list[dict[str, Any]],
+        filters: dict[str, str],
+    ) -> list[dict[str, Any]]:
+        """默认按字段做子串筛选；需要区间/周期语义的模块重写这一个钩子。"""
+        for field, expected in filters.items():
+            if field in self.LIST_FIELDS:
+                rows = [
+                    row for row in rows
+                    if expected.casefold() in str(row.get(field, "")).casefold()
+                ]
+        return rows
+
     def list_entries(
         self,
         *,
@@ -25,12 +39,7 @@ class BaseModuleService:
         size: int = 20,
     ) -> tuple[list[dict[str, Any]], int]:
         rows = list(store.rows(self.MODULE))
-        for field, expected in (filters or {}).items():
-            if field in self.LIST_FIELDS:
-                rows = [
-                    row for row in rows
-                    if expected.casefold() in str(row.get(field, "")).casefold()
-                ]
+        rows = self.apply_filters(rows, filters or {})
         if keyword and self.LIST_FIELDS:
             field = self.LIST_FIELDS[0]
             rows = [row for row in rows if keyword.casefold() in str(row.get(field, "")).casefold()]
@@ -42,6 +51,9 @@ class BaseModuleService:
 
     def get_entry(self, entry_id: int) -> dict[str, Any] | None:
         return store.find(self.MODULE, entry_id)
+
+    def _rows(self) -> list[dict[str, Any]]:
+        return store.rows(self.MODULE)
 
     def create_entry(self, values: dict[str, Any]) -> tuple[dict[str, Any] | None, list[str]]:
         missing = [
@@ -70,6 +82,16 @@ class BaseModuleService:
         entry["pending"] = target != self.STATUS_ORDER[-1]
         entry["abnormal"] = action in self.NEGATIVE_ACTIONS
         return entry, f"{self.ENTITY}已{action}"
+
+    def execute_action(
+        self,
+        entry_id: int,
+        action: str,
+        values: dict[str, Any] | None = None,
+    ) -> tuple[dict[str, Any] | None, str, dict[str, Any]]:
+        """动作入口，返回 ``(记录, 提示, 附加数据)``；附加数据供接口原样回传。"""
+        entry, message = self.run_action(entry_id, action)
+        return entry, message, {}
 
     def domain_snapshot(self) -> dict[str, Any]:
         """返回本模块的状态统计与业务对象，供其他模块读取。"""

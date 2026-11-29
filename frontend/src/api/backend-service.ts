@@ -1,6 +1,12 @@
 import { request } from './client'
 import { moduleMeta } from '@/data/modules'
-import type { ActionResult, EntryRow, OverviewResult, PageResult } from '@/data/types'
+import type {
+  ActionResult,
+  EntryRow,
+  MaterialCandidates,
+  OverviewResult,
+  PageResult,
+} from '@/data/types'
 
 export { moduleMeta }
 
@@ -29,11 +35,23 @@ export async function runAction(
   key: string,
   id: number,
   action: string,
+  values: Record<string, unknown> = {},
 ): Promise<ActionResult> {
   const response = await request(`/api/${key}/${id}/actions`, {
     method: 'POST',
-    body: JSON.stringify({ action }),
+    body: JSON.stringify({ action, values }),
   })
+  return await response.json()
+}
+
+/** 读取报告按监测周期可用的结案材料；待核结案单列且不可选。 */
+export async function loadMaterialCandidates(
+  reportId: number,
+  period?: string,
+): Promise<MaterialCandidates> {
+  const query = period ? `?period=${encodeURIComponent(period)}` : ''
+  const response = await request(`/api/assessment_report/${reportId}/materials${query}`)
+  if (!response.ok) throw new Error('结案材料读取失败')
   return await response.json()
 }
 

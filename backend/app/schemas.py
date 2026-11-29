@@ -19,6 +19,8 @@ class ActionResult(BaseModel):
     ok: bool
     message: str
     entry: dict[str, Any] | None = None
+    # 航次完成/出航受理后回传结案与回执，供值班员判断上一笔是否已受理。
+    data: dict[str, Any] | None = None
 
 
 class EntryPayload(BaseModel):
@@ -28,4 +30,5 @@ class EntryPayload(BaseModel):
 
 class ActionPayload(BaseModel):
     action: str
+    values: dict[str, Any] = Field(default_factory=dict)
     remark: str | None = None
